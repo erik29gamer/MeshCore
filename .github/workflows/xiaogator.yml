@@ -9,10 +9,16 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install platformio
-      - run: pio run -e XiaoGator_companion_radio_ble -e XiaoGator_repeater
+      - name: Build firmware
+        run: pio run -e XiaoGator_companion_radio_ble -e XiaoGator_repeater
+      - name: Create UF2 files
+        run: |
+          mkdir -p out
+          for e in XiaoGator_companion_radio_ble XiaoGator_repeater; do
+            python3 bin/uf2conv/uf2conv.py .pio/build/$e/firmware.hex -c -o out/$e.uf2 -f 0xADA52840
+            cp .pio/build/$e/firmware.zip out/$e.zip
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: xiaogator-firmware
-          path: |
-            .pio/build/*/firmware.uf2
-            .pio/build/*/firmware.zip
+          path: out/*
