@@ -1,0 +1,18 @@
+name: Build XiaoGator
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install platformio
+      - run: pio run -e XiaoGator_companion_radio_ble -e XiaoGator_repeater
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xiaogator-firmware
+          path: |
+            .pio/build/*/firmware.uf2
+            .pio/build/*/firmware.zip
