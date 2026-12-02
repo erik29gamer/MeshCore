@@ -9,6 +9,17 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install platformio
+      - name: Patch repeater to retry radio init and print the error
+        run: |
+          python3 - <<'EOF'
+          import re
+          p = 'examples/simple_repeater/main.cpp'
+          s = open(p).read()
+          pat = re.compile(r'if \(!radio_init\(\)\) \{.*?halt\(\);\s*\}', re.S)
+          assert len(pat.findall(s)) == 1, "radio_init block not found"
+          new = 'while (!radio_init()) { Serial.println("DIAG: radio init failed, retrying in 2s"); delay(2000); }'
+          open(p, 'w').write(pat.sub(new, s, count=1))
+          EOF
       - name: Build firmware
         run: pio run -e XiaoGator_companion_radio_ble -e XiaoGator_repeater
       - name: Create UF2 files
