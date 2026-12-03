@@ -101,7 +101,9 @@ Serial.println();
 Serial.println("DIAG 8: before sensors.begin");
 Serial.flush();
 
-sensors.begin();
+// XiaoGator has no I2C environmental sensors.
+// Skip automatic I2C sensor detection.
+the_mesh.begin(fs);
 
 Serial.println("DIAG 9: sensors.begin complete");
 Serial.flush();
@@ -196,8 +198,8 @@ void loop() {
   }
 #endif
 
-  the_mesh.loop();
-  sensors.loop();
+the_mesh.loop();
+// sensors.loop(); // Disabled for XiaoGator
 #ifdef DISPLAY_CLASS
   ui_task.loop();
 #endif
