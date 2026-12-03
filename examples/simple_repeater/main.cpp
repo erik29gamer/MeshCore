@@ -77,9 +77,6 @@ Serial.println(fs_ok ? "OK" : "FAILED");
 Serial.print("InternalFS total: ");
 Serial.println(InternalFS.totalBytes());
 
-Serial.print("InternalFS used: ");
-Serial.println(InternalFS.usedBytes());
-
 Serial.flush();
 
 fs = &InternalFS;
