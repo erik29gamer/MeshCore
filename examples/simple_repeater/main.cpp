@@ -74,9 +74,6 @@ void setup() {
 Serial.print("InternalFS begin: ");
 Serial.println(fs_ok ? "OK" : "FAILED");
 
-Serial.print("InternalFS total: ");
-Serial.println(InternalFS.totalBytes());
-
 Serial.flush();
 
 fs = &InternalFS;
