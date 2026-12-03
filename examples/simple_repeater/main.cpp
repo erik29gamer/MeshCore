@@ -70,6 +70,37 @@ void setup() {
   FILESYSTEM* fs;
 #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
   bool fs_ok = InternalFS.begin();
+  Serial.println("DIAG FS: testing raw file write");
+
+InternalFS.remove("/probe.bin");
+
+File probe = InternalFS.open("/probe.bin", FILE_O_WRITE);
+
+Serial.print("Probe open: ");
+Serial.println(probe ? "OK" : "FAILED");
+
+if (probe) {
+    const char test_data[] = "MeshCore flash test";
+
+    size_t written = probe.write(
+        (const uint8_t*)test_data,
+        sizeof(test_data) - 1
+    );
+
+    Serial.print("Probe bytes written: ");
+    Serial.println(written);
+
+    probe.close();
+}
+
+File verify = InternalFS.open("/probe.bin");
+
+Serial.print("Probe file size: ");
+Serial.println(verify ? verify.size() : 0);
+
+if (verify) verify.close();
+
+Serial.println("DIAG FS: test complete");
 
 Serial.print("InternalFS begin: ");
 Serial.println(fs_ok ? "OK" : "FAILED");
