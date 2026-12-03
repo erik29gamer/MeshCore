@@ -69,9 +69,22 @@ void setup() {
 
   FILESYSTEM* fs;
 #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
-  InternalFS.begin();
-  fs = &InternalFS;
-  IdentityStore store(InternalFS, "");
+  bool fs_ok = InternalFS.begin();
+
+Serial.print("InternalFS begin: ");
+Serial.println(fs_ok ? "OK" : "FAILED");
+
+Serial.print("InternalFS total: ");
+Serial.println(InternalFS.totalBytes());
+
+Serial.print("InternalFS used: ");
+Serial.println(InternalFS.usedBytes());
+
+Serial.flush();
+
+fs = &InternalFS;
+
+IdentityStore store(InternalFS, "");
 #elif defined(ESP32)
   SPIFFS.begin(true);
   fs = &SPIFFS;
@@ -91,8 +104,24 @@ void setup() {
     while (count < 10 && (the_mesh.self_id.pub_key[0] == 0x00 || the_mesh.self_id.pub_key[0] == 0xFF)) {  // reserved id hashes
       the_mesh.self_id = radio_new_identity(); count++;
     }
-    store.save("_main", the_mesh.self_id);
-  }
+Serial.println("Testing identity write");
+
+bool save_ok = store.save("_main", the_mesh.self_id);
+
+Serial.print("Identity save returned: ");
+Serial.println(save_ok ? "OK" : "FAILED");
+
+Serial.print("Identity file exists: ");
+Serial.println(InternalFS.exists("/_main.id") ? "YES" : "NO");
+
+File test = InternalFS.open("/_main.id");
+
+Serial.print("Identity file size: ");
+Serial.println(test ? test.size() : 0);
+
+if (test) test.close();
+
+Serial.flush();  }
 
  Serial.print("Repeater ID: ");
 mesh::Utils::printHex(Serial, the_mesh.self_id.pub_key, PUB_KEY_SIZE);
