@@ -94,32 +94,33 @@ void setup() {
     store.save("_main", the_mesh.self_id);
   }
 
-  Serial.print("Repeater ID: ");
-  mesh::Utils::printHex(Serial, the_mesh.self_id.pub_key, PUB_KEY_SIZE); Serial.println();
+ Serial.print("Repeater ID: ");
+mesh::Utils::printHex(Serial, the_mesh.self_id.pub_key, PUB_KEY_SIZE);
+Serial.println();
 
-  command[0] = 0;
-#ifdef ETHERNET_ENABLED
-  ethernet_command[0] = 0;
-#endif
+Serial.println("DIAG 8: before sensors.begin");
+Serial.flush();
 
-  sensors.begin();
+sensors.begin();
 
-  the_mesh.begin(fs);
+Serial.println("DIAG 9: sensors.begin complete");
+Serial.flush();
 
-#ifdef DISPLAY_CLASS
-  ui_task.begin(the_mesh.getNodePrefs(), FIRMWARE_BUILD_DATE, FIRMWARE_VERSION);
-#endif
+Serial.println("DIAG 10: before the_mesh.begin");
+Serial.flush();
 
-#ifdef ETHERNET_ENABLED
-  ethernet_start_task();
-#endif
+the_mesh.begin(fs);
 
-  // send out initial zero hop Advertisement to the mesh
-#if ENABLE_ADVERT_ON_BOOT == 1
-  the_mesh.sendSelfAdvertisement(16000, false);
-#endif
+Serial.println("DIAG 11: the_mesh.begin complete");
+Serial.flush();
 
-  board.onBootComplete();
+Serial.println("DIAG 12: before onBootComplete");
+Serial.flush();
+
+board.onBootComplete();
+
+Serial.println("DIAG 13: setup complete");
+Serial.flush();
 }
 
 void loop() {
