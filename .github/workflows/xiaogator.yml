@@ -9,16 +9,29 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install platformio
-      - name: Patch repeater to retry radio init and print the error
+      - name: Patch repeater with staged diagnostics
         run: |
           python3 - <<'EOF'
           import re
           p = 'examples/simple_repeater/main.cpp'
           s = open(p).read()
+
+          old_boot = "  Serial.begin(115200);\n  delay(1000);\n\n  board.begin();\n"
+          assert s.count(old_boot) == 1, "boot block not found"
+          new_boot = ('  Serial.begin(115200);\n'
+                      '  { uint32_t t0 = millis(); while (!Serial && millis() - t0 < 30000) delay(10); }\n'
+                      '  Serial.println("DIAG 1: serial up");\n'
+                      '  delay(1000);\n'
+                      '  board.begin();\n'
+                      '  Serial.println("DIAG 2: board.begin done");\n')
+          s = s.replace(old_boot, new_boot, 1)
+
           pat = re.compile(r'if \(!radio_init\(\)\) \{.*?halt\(\);\s*\}', re.S)
           assert len(pat.findall(s)) == 1, "radio_init block not found"
-          new = 'while (!radio_init()) { Serial.println("DIAG: radio init failed, retrying in 2s"); delay(2000); }'
-          open(p, 'w').write(pat.sub(new, s, count=1))
+          new_radio = ('while (!radio_init()) { Serial.println("DIAG: radio init failed, retrying in 2s"); delay(2000); }\n'
+                       '  Serial.println("DIAG 3: radio init ok");')
+          s = pat.sub(new_radio, s, count=1)
+          open(p, 'w').write(s)
           EOF
       - name: Build firmware
         run: pio run -e XiaoGator_companion_radio_ble -e XiaoGator_repeater -e XiaoGator_test
