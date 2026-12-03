@@ -20,12 +20,9 @@ EnvironmentSensorManager sensors;
 
 bool radio_init() {
     Serial.println("DIAG 3: entering radio_init");
-    Serial.flush();
-
     Serial.println("DIAG 4: starting RTC / Wire");
-    Serial.flush();
 
-    rtc_clock.begin(Wire);
+    // rtc_clock.begin(Wire);
 
     Serial.println("DIAG 5: RTC / Wire complete");
     Serial.flush();
