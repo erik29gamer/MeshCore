@@ -3,6 +3,11 @@
 
 #include "MyMesh.h"
 
+#ifdef DISPLAY_CLASS
+  #include "UITask.h"
+  static UITask ui_task(board, display);
+#endif
+
 #ifdef ETHERNET_ENABLED
   #define ETHERNET_CLI_BANNER "MeshCore Repeater CLI"
   #include <helpers/nrf52/EthernetCLI.h>
@@ -64,9 +69,47 @@ void setup() {
 
   FILESYSTEM* fs;
 #if defined(NRF52_PLATFORM) || defined(STM32_PLATFORM)
-  InternalFS.begin();
-  fs = &InternalFS;
-  IdentityStore store(InternalFS, "");
+  bool fs_ok = InternalFS.begin();
+  Serial.println("DIAG FS: testing raw file write");
+
+InternalFS.remove("/probe.bin");
+
+File probe = InternalFS.open("/probe.bin", FILE_O_WRITE);
+
+Serial.print("Probe open: ");
+Serial.println(probe ? "OK" : "FAILED");
+
+if (probe) {
+    const char test_data[] = "MeshCore flash test";
+
+    size_t written = probe.write(
+        (const uint8_t*)test_data,
+        sizeof(test_data) - 1
+    );
+
+    Serial.print("Probe bytes written: ");
+    Serial.println(written);
+
+    probe.close();
+}
+
+File verify = InternalFS.open("/probe.bin");
+
+Serial.print("Probe file size: ");
+Serial.println(verify ? verify.size() : 0);
+
+if (verify) verify.close();
+
+Serial.println("DIAG FS: test complete");
+
+Serial.print("InternalFS begin: ");
+Serial.println(fs_ok ? "OK" : "FAILED");
+
+Serial.flush();
+
+fs = &InternalFS;
+
+IdentityStore store(InternalFS, "");
 #elif defined(ESP32)
   SPIFFS.begin(true);
   fs = &SPIFFS;
@@ -86,35 +129,54 @@ void setup() {
     while (count < 10 && (the_mesh.self_id.pub_key[0] == 0x00 || the_mesh.self_id.pub_key[0] == 0xFF)) {  // reserved id hashes
       the_mesh.self_id = radio_new_identity(); count++;
     }
-    store.save("_main", the_mesh.self_id);
-  }
+Serial.println("Testing identity write");
 
-  Serial.print("Repeater ID: ");
-  mesh::Utils::printHex(Serial, the_mesh.self_id.pub_key, PUB_KEY_SIZE); Serial.println();
+bool save_ok = store.save("_main", the_mesh.self_id);
 
-  command[0] = 0;
-#ifdef ETHERNET_ENABLED
-  ethernet_command[0] = 0;
-#endif
+Serial.print("Identity save returned: ");
+Serial.println(save_ok ? "OK" : "FAILED");
 
-  sensors.begin();
+Serial.print("Identity file exists: ");
+Serial.println(InternalFS.exists("/_main.id") ? "YES" : "NO");
 
-  the_mesh.begin(fs);
+File test = InternalFS.open("/_main.id");
 
-#ifdef DISPLAY_CLASS
-  ui_task.begin(the_mesh.getNodePrefs(), FIRMWARE_BUILD_DATE, FIRMWARE_VERSION, "< Repeater >");
-#endif
+Serial.print("Identity file size: ");
+Serial.println(test ? test.size() : 0);
 
-#ifdef ETHERNET_ENABLED
-  ethernet_start_task();
-#endif
+if (test) test.close();
 
-  // send out initial zero hop Advertisement to the mesh
-#if ENABLE_ADVERT_ON_BOOT == 1
-  the_mesh.sendSelfAdvertisement(16000, false);
-#endif
+Serial.flush();  }
 
-  board.onBootComplete();
+ Serial.print("Repeater ID: ");
+mesh::Utils::printHex(Serial, the_mesh.self_id.pub_key, PUB_KEY_SIZE);
+Serial.println();
+
+Serial.println("DIAG 8: before sensors.begin");
+Serial.flush();
+
+// XiaoGator has no I2C environmental sensors.
+// Skip automatic I2C sensor detection.
+the_mesh.begin(fs);
+
+Serial.println("DIAG 9: sensors.begin complete");
+Serial.flush();
+
+Serial.println("DIAG 10: before the_mesh.begin");
+Serial.flush();
+
+the_mesh.begin(fs);
+
+Serial.println("DIAG 11: the_mesh.begin complete");
+Serial.flush();
+
+Serial.println("DIAG 12: before onBootComplete");
+Serial.flush();
+
+board.onBootComplete();
+
+Serial.println("DIAG 13: setup complete");
+Serial.flush();
 }
 
 void loop() {
@@ -190,8 +252,8 @@ void loop() {
   }
 #endif
 
-  the_mesh.loop();
-  sensors.loop();
+the_mesh.loop();
+// sensors.loop(); // Disabled for XiaoGator
 #ifdef DISPLAY_CLASS
   ui_task.loop();
 #endif
