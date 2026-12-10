@@ -5,7 +5,6 @@
 #ifdef DISPLAY_CLASS
   DISPLAY_CLASS display;
   MomentaryButton user_btn(PIN_USER_BTN, 1000, true, true);
-  UITask ui_task(&board, &display);
 #endif
 
 XiaoNrf52Board board;
@@ -20,9 +19,24 @@ AutoDiscoverRTCClock rtc_clock(fallback_clock);
 EnvironmentSensorManager sensors;
 
 bool radio_init() {
-  rtc_clock.begin(Wire);
+    Serial.println("DIAG 3: entering radio_init");
+    Serial.println("DIAG 4: starting RTC / Wire");
 
-  return radio.std_init(&SPI);
+    // rtc_clock.begin(Wire);
+
+    Serial.println("DIAG 5: RTC / Wire complete");
+    Serial.flush();
+
+    Serial.println("DIAG 6: starting SX1262");
+    Serial.flush();
+
+    bool result = radio.std_init(&SPI);
+
+    Serial.print("DIAG 7: radio init result = ");
+    Serial.println(result ? "SUCCESS" : "FAILED");
+    Serial.flush();
+
+    return result;
 }
 
 mesh::LocalIdentity radio_new_identity() {
